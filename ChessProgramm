@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHESS ZONE — Арена гроссмейстеров и онлайн-шахматы</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Шрифты Inter и Cinzel / JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#0b0e14',
+              900: '#111622',
+              850: '#161d2c',
+              800: '#1e273b',
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            },
+            emerald: {
+              400: '#34d399',
+              500: '#10b981',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b0e14;
+      color: #e2e8f0;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(245, 158, 11, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 88% 25%, rgba(16, 185, 129, 0.07) 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(6, 182, 212, 0.06) 0%, transparent 45%);
+    }
+
+    /* Тонкий геометрический шахматный паттерн на фоне */
+    .chess-bg-pattern {
+      background-size: 48px 48px;
+      background-image:
+        linear-gradient(45deg, rgba(255, 255, 255, 0.015) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.015) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.015) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.015) 75%);
+      background-position: 0 0, 0 24px, 24px -24px, -24px 0;
+    }
+
+    .glass-panel {
+      background: rgba(17, 22, 34, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-card {
+      background: linear-gradient(155deg, rgba(24, 31, 48, 0.9), rgba(13, 17, 27, 0.95));
+      border: 1px solid rgba(245, 158, 11, 0.16);
+      transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .glass-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(245, 158, 11, 0.5);
+      box-shadow: 0 12px 30px -10px rgba(245, 158, 11, 0.22);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0b0e14;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+      transition: all 0.22s ease;
+    }
+
+    .btn-gold:hover {
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.65);
+      transform: translateY(-1px);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #06110d;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.3);
+      transition: all 0.22s ease;
+    }
+
+    .btn-emerald:hover {
+      box-shadow: 0 0 26px rgba(16, 185, 129, 0.6);
+      transform: translateY(-1px);
+    }
+
+    /* Стили шахматной доски */
+    .sq-light {
+      background-color: #d6cbb8;
+    }
+    .sq-dark {
+      background-color: #5c7668;
+    }
+    .sq-selected {
+      background-color: rgba(245, 158, 11, 0.68) !important;
+    }
+    .sq-last-move {
+      box-shadow: inset 0 0 0 999px rgba(251, 191, 36, 0.28);
+    }
+    .sq-check {
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.92) 0%, rgba(185, 28, 28, 0.78) 70%, transparent 100%) !important;
+    }
+
+    .chess-piece {
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.14s ease;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    }
+    .chess-square:hover .chess-piece {
+      transform: scale(1.06);
+    }
+
+    /* Пульсирующий индикатор онлайна */
+    @keyframes pulse-dot {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      70% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .live-indicator::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background-color: #10b981;
+      animation: pulse-dot 2s infinite;
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232d42;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #f59e0b;
+    }
+  </style>
+</head>
+<body class="chess-bg-pattern min-h-screen flex flex-col antialiased selection:bg-gold-500 selection:text-obsidian-950">
+
+  <!-- ==================== 1. ШАПКА САЙТА (HEADER) ==================== -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-amber-500/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 md:h-20 gap-3">
+        
+        <!-- Логотип CHESS ZONE с эмблемой коня и короны -->
+        <a href="#hero" class="flex items-center gap-3 group shrink-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-gold-400 via-amber-600 to-emerald-500 p-0.5 shadow-lg shadow-amber-500/20 group-hover:shadow-amber-400/40 transition">
+            <div class="w-full h-full bg-obsidian-950 rounded-[10px] flex items-center justify-center">
+              <!-- Кастомный SVG: Шахматный конь с короной -->
+              <svg class="w-6 h-6 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3l2 2 2-2 2 2 2-2" />
+                <path d="M17 21H7l1-4c0-2.5 2-4 2-6.5 0-1-1-1.5-2-1.5l-2 1-1-2.5C6.5 6.5 9 6 11 6c3.5 0 6 2.2 6 5.8 0 2.7-1.6 4.2-1.2 6.2L17 21z" />
+                <line x1="6" y1="21" x2="18" y2="21" />
+              </svg>
+            </div>
+          </div>
+          <div>
+            <span class="font-display font-black text-lg sm:text-xl tracking-wider text-white block leading-none">
+              CHESS <span class="text-gold-400">ZONE</span>
+            </span>
+            <span class="text-[10px] uppercase tracking-[0.22em] text-emerald-400 font-semibold hidden sm:block mt-0.5">
+              Grandmaster Club
+            </span>
+          </div>
+        </a>
+
+        <!-- Навигация (Desktop) -->
+        <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-300">
+          <a href="#play-arena" class="hover:text-gold-400 transition">Играть</a>
+          <a href="#modes" class="hover:text-gold-400 transition">Режимы</a>
+          <a href="#puzzles" class="hover:text-gold-400 transition flex items-center gap-1.5">
+            <span>Задачи дня</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">+ELO</span>
+          </a>
+          <a href="#esports" class="hover:text-gold-400 transition">Рейтинг</a>
+          <a href="#esports" onclick="switchEsportsTab('tournaments')" class="hover:text-gold-400 transition">Турниры</a>
+        </nav>
+
+        <!-- Счётчик онлайна и кнопка Профиля -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-obsidian-900/90 border border-emerald-500/25 text-xs text-slate-300">
+            <span class="relative w-2 h-2 rounded-full bg-emerald-400 live-indicator"></span>
+            <span><strong id="onlinePlayersCount" class="font-mono text-white">14,820</strong> игроков онлайн</span>
+          </div>
+
+          <button 
+            id="profileModalBtn"
+            class="btn-gold px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 shrink-0"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span id="headerProfileLabel">Войти / Профиль</span>
+          </button>
+
+          <!-- Кнопка мобильного меню -->
+          <button id="mobileMenuToggle" aria-label="Открыть меню" class="lg:hidden p-2 rounded-xl bg-obsidian-900 border border-slate-700 text-slate-200 hover:border-gold-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Выпадающее мобильное меню -->
+    <div id="mobileMenuDrawer" class="hidden lg:hidden border-t border-slate-800 bg-obsidian-950/95 px-4 py-3 space-y-1.5">
+      <a href="#play-arena" class="block py-2 px-3 rounded-xl hover:bg-obsidian-800 text-gold-400 font-semibold">♟️ Играть сейчас</a>
+      <a href="#modes" class="block py-2 px-3 rounded-xl hover:bg-obsidian-800 text-slate-200">⚡ Режимы контроля</a>
+      <a href="#puzzles" class="block py-2 px-3 rounded-xl hover:bg-obsidian-800 text-slate-200">🧩 Задачи дня</a>
+      <a href="#esports" onclick="switchEsportsTab('leaders')" class="block py-2 px-3 rounded-xl hover:bg-obsidian-800 text-slate-200">🏆 Рейтинг гроссмейстеров</a>
+      <a href="#esports" onclick="switchEsportsTab('tournaments')" class="block py-2 px-3 rounded-xl hover:bg-obsidian-800 text-slate-200">⚔️ Турниры</a>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- ==================== 2. ГЛАВНЫЙ БАННЕР (HERO SECTION) ==================== -->
+    <section id="hero" class="pt-8 pb-10 md:pt-12 md:pb-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="relative rounded-3xl glass-panel border border-amber-500/25 p-6 sm:p-10 lg:p-12 overflow-hidden shadow-2xl">
+          <!-- Декоративные свечения -->
+          <div class="absolute -top-24 -right-24 w-80 h-80 bg-gold-500/15 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-8 space-y-5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-500/15 border border-gold-500/35 text-gold-400 text-xs font-bold uppercase tracking-wider">
+                <span>♚ Сезон 2026 • Официальный рейтинг ELO</span>
+              </div>
+
+              <h1 class="font-display text-3xl sm:text-5xl lg:text-[52px] font-black text-white leading-tight tracking-tight">
+                CHESS ZONE: <span class="text-transparent bg-clip-text bg-gradient-to-r from-gold-400 via-amber-300 to-emerald-400">АРЕНА ГРОССМЕЙСТЕРОВ</span>
+              </h1>
+
+              <p class="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed">
+                Оттачивайте дебютный репертуар, сражайтесь с интеллектуальным движком трёх уровней мастерства, решайте тактические этюды и покоряйте вершину рейтинговой таблицы.
+              </p>
+
+              <!-- Быстрые кнопки старта партии -->
+              <div id="modes" class="flex flex-wrap items-center gap-3.5 pt-2">
+                <button onclick="quickStartGame('blitz', 'ai')" class="btn-gold px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-2">
+                  <span>⚡ Быстрая игра 3+2</span>
+                </button>
+                <button onclick="quickStartGame('rapid', 'ai')" class="btn-emerald px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base flex items-center gap-2">
+                  <span>⏱️ Рапид 10+0</span>
+                </button>
+                <button onclick="quickStartGame('unlimited', 'ai')" class="px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base bg-obsidian-900 hover:bg-obsidian-800 text-white border border-slate-600/80 hover:border-gold-400 transition flex items-center gap-2">
+                  <span>🤖 Играть с ботом</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Карточка-визитка рейтинга пользователя -->
+            <div class="lg:col-span-4">
+              <div class="glass-card rounded-2xl p-5 sm:p-6 border border-amber-500/25 space-y-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Ваш текущий профиль</span>
+                  <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-mono font-bold">Клубный разряд</span>
+                </div>
+                <div class="flex items-center gap-3.5">
+                  <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-gold-400 to-amber-600 text-obsidian-950 font-display font-black text-xl flex items-center justify-center shadow-lg">
+                    ♔
+                  </div>
+                  <div>
+                    <div id="heroPlayerName" class="font-bold text-white text-base">Гость_Гроссмейстер</div>
+                    <div class="text-xs text-slate-400">Серия побед: <span class="text-emerald-400 font-semibold">3 партии</span></div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800">
+                  <div class="bg-obsidian-950/80 p-2.5 rounded-xl text-center">
+                    <div class="text-[11px] text-slate-400">Блиц</div>
+                    <div id="heroBlitzElo" class="font-mono font-bold text-gold-400 text-sm sm:text-base">1540</div>
+                  </div>
+                  <div class="bg-obsidian-950/80 p-2.5 rounded-xl text-center">
+                    <div class="text-[11px] text-slate-400">Рапид</div>
+                    <div id="heroRapidElo" class="font-mono font-bold text-emerald-400 text-sm sm:text-base">1620</div>
+                  </div>
+                  <div class="bg-obsidian-950/80 p-2.5 rounded-xl text-center">
+                    <div class="text-[11px] text-slate-400">Задачи</div>
+                    <div id="heroTacticsElo" class="font-mono font-bold text-cyan-400 text-sm sm:text-base">1750</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ИНТЕРАКТИВНАЯ ШАХМАТНАЯ АРЕНА (CENTERPIECE) ==================== -->
+    <section id="play-arena" class="py-6 md:py-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-gold-400">Интерактивная доска</span>
+            <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-1">
+              ИГРОВАЯ АРЕНА <span class="text-emerald-400">CHESS ZONE</span>
+            </h2>
+          </div>
+
+          <!-- Панель быстрого выбора режима и сложности ИИ -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="opponentModeSelect" aria-label="Режим соперника" class="bg-obsidian-900 border border-slate-700 focus:border-gold-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none">
+              <option value="ai" selected>🤖 Против ИИ-бота</option>
+              <option value="pvp">👥 На двоих (на одном экране)</option>
+            </select>
+
+            <select id="aiLevelSelect" aria-label="Сложность бота" class="bg-obsidian-900 border border-slate-700 focus:border-gold-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none">
+              <option value="1">Уровень: Новичок</option>
+              <option value="2" selected>Уровень: Клубный игрок</option>
+              <option value="3">Уровень: Мастер</option>
+            </select>
+
+            <select id="timeControlSelect" aria-label="Контроль времени" class="bg-obsidian-900 border border-slate-700 focus:border-gold-400 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none">
+              <option value="blitz">⚡ 3+2 Блиц</option>
+              <option value="rapid" selected>⏱️ 10+0 Рапид</option>
+              <option value="unlimited">♾️ Без часов</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Основная сетка: Шахматная доска слева + Панель управления справа -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          
+          <!-- ЛЕВАЯ КОЛОНКА: ШАХМАТНАЯ ДОСКА -->
+          <div class="lg:col-span-7 xl:col-span-7 flex flex-col items-center">
+            <div class="w-full max-w-[580px] glass-panel rounded-3xl p-3 sm:p-5 border border-amber-500/25 shadow-2xl">
+              
+              <!-- Верхний игрок (Чёрные или Белые при перевороте) -->
+              <div class="flex items-center justify-between mb-3 px-1">
+                <div class="flex items-center gap-2.5">
+                  <div id="topAvatar" class="w-9 h-9 rounded-xl bg-obsidian-800 border border-slate-600 flex items-center justify-center text-lg">
+                    ♚
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span id="topPlayerName" class="font-bold text-sm text-white">ИИ-Бот (Клубный)</span>
+                      <span id="aiThinkingBadge" class="hidden px-2 py-0.5 rounded-md bg-gold-500/20 text-gold-400 text-[10px] font-mono animate-pulse">
+                        думает...
+                      </span>
+                    </div>
+                    <div id="topCapturedRow" class="flex items-center gap-1 text-xs text-slate-300 min-h-[18px]"></div>
+                  </div>
+                </div>
+                <div id="topClockBox" class="font-mono font-bold text-base sm:text-lg px-3.5 py-1.5 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-300">
+                  10:00
+                </div>
+              </div>
+
+              <!-- Сама шахматная доска 8x8 -->
+              <div class="relative aspect-square w-full rounded-2xl overflow-hidden border-2 border-obsidian-800 shadow-inner">
+                <div id="chessBoardGrid" class="grid grid-cols-8 grid-rows-8 w-full h-full">
+                  <!-- Клетки генерируются JS -->
+                </div>
+
+                <!-- Оверлей окончания партии (Мат / Пат / Время вышло / Сдача) -->
+                <div id="gameOverBanner" class="hidden absolute inset-0 bg-obsidian-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+                  <div class="text-4xl mb-2" id="gameOverIcon">🏆</div>
+                  <h3 id="gameOverTitle" class="font-display text-2xl sm:text-3xl font-black text-white mb-1">МАТ!</h3>
+                  <p id="gameOverSubtitle" class="text-slate-300 text-sm sm:text-base mb-5">Белые одержали победу</p>
+                  <button onclick="resetChessGame()" class="btn-gold px-7 py-3 rounded-2xl font-bold text-sm">
+                    Новая партия
+                  </button>
+                </div>
+              </div>
+
+              <!-- Нижний игрок (Вы) -->
+              <div class="flex items-center justify-between mt-3 px-1">
+                <div class="flex items-center gap-2.5">
+                  <div id="bottomAvatar" class="w-9 h-9 rounded-xl bg-gold-500/20 border border-gold-500/40 text-gold-400 flex items-center justify-center text-lg">
+                    ♔
+                  </div>
+                  <div>
+                    <div id="bottomPlayerName" class="font-bold text-sm text-white">Вы (Белые)</div>
+                    <div id="bottomCapturedRow" class="flex items-center gap-1 text-xs text-slate-300 min-h-[18px]"></div>
+                  </div>
+                </div>
+                <div id="bottomClockBox" class="font-mono font-bold text-base sm:text-lg px-3.5 py-1.5 rounded-xl bg-obsidian-950 border border-gold-500/50 text-gold-400">
+                  10:00
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- ПРАВАЯ КОЛОНКА: ПАНЕЛЬ УПРАВЛЕНИЯ И НОТАЦИЯ ХОДОВ -->
+          <div class="lg:col-span-5 xl:col-span-5 space-y-4">
+            <div class="glass-panel rounded-3xl p-5 sm:p-6 border border-slate-800 space-y-5">
+              
+              <!-- Статус текущей партии -->
+              <div class="flex items-center justify-between bg-obsidian-950/90 border border-slate-800 rounded-2xl p-3.5">
+                <div class="flex items-center gap-2.5">
+                  <span id="turnColorDot" class="w-3.5 h-3.5 rounded-full bg-white border border-slate-400"></span>
+                  <div>
+                    <div id="gameStatusText" class="font-bold text-sm text-white">Ход белых</div>
+                    <div id="gameSubStatus" class="text-xs text-slate-400">Выберите фигуру для начала партии</div>
+                  </div>
+                </div>
+                <button id="chessSoundBtn" title="Звук ходов" class="p-2.5 rounded-xl bg-obsidian-900 border border-slate-700 hover:border-gold-400 text-sm transition">
+                  🔊
+                </button>
+              </div>
+
+              <!-- История ходов (Алгебраическая нотация) -->
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Запись партии (Нотация)</span>
+                  <span id="moveCountLabel" class="text-xs font-mono text-slate-500">0 ходов</span>
+                </div>
+                <div id="moveHistoryBox" class="h-56 sm:h-64 overflow-y-auto rounded-2xl bg-obsidian-950/90 border border-slate-800 p-3 font-mono text-xs sm:text-sm space-y-1">
+                  <div class="text-slate-500 text-center py-16">История ходов появится после первого хода</div>
+                </div>
+              </div>
+
+              <!-- Кнопки управления партией -->
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button onclick="resetChessGame()" class="btn-gold py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                  <span>🔄 Новая партия</span>
+                </button>
+                <button onclick="undoLastMove()" class="py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700 hover:border-gold-400 text-white transition flex items-center justify-center gap-2">
+                  <span>↩️ Отменить ход</span>
+                </button>
+                <button onclick="flipChessBoard()" class="py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700 hover:border-emerald-400 text-white transition flex items-center justify-center gap-2">
+                  <span>⇅ Перевернуть доску</span>
+                </button>
+                <button onclick="resignChessGame()" class="py-3 px-4 rounded-xl font-semibold text-xs sm:text-sm bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 transition flex items-center justify-center gap-2">
+                  <span>🏳️ Сдаться</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ТАКТИЧЕСКИЕ ЗАДАЧИ ДНЯ ==================== -->
+    <section id="puzzles" class="py-12 md:py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-panel rounded-3xl border border-emerald-500/25 p-6 sm:p-8 lg:p-10">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Тренировка тактики</span>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-1">
+                ТАКТИЧЕСКИЕ ЗАДАЧИ ДНЯ
+              </h2>
+            </div>
+
+            <!-- Переключатель 3 задач -->
+            <div class="flex flex-wrap items-center gap-2" id="puzzleSelectorBtns">
+              <button onclick="loadPuzzle(0)" class="puzzle-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-obsidian-950 transition">
+                Задача #1 • Мат в 1 ход
+              </button>
+              <button onclick="loadPuzzle(1)" class="puzzle-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-obsidian-900 text-slate-300 border border-slate-700 hover:border-emerald-400 transition">
+                Задача #2 • Двойной удар
+              </button>
+              <button onclick="loadPuzzle(2)" class="puzzle-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-obsidian-900 text-slate-300 border border-slate-700 hover:border-emerald-400 transition">
+                Задача #3 • Спёртый мат
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <!-- Интерактивная мини-доска задачи -->
+            <div class="lg:col-span-6 flex justify-center">
+              <div class="w-full max-w-[420px] aspect-square rounded-2xl overflow-hidden border-2 border-emerald-500/30 shadow-xl">
+                <div id="puzzleBoardGrid" class="grid grid-cols-8 grid-rows-8 w-full h-full"></div>
+              </div>
+            </div>
+
+            <!-- Описание задачи и подсказки -->
+            <div class="lg:col-span-6 space-y-5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-obsidian-900 border border-slate-700 text-xs font-mono text-gold-400">
+                <span>Сложность:</span>
+                <strong id="puzzleRatingBadge">1450 ELO</strong>
+              </div>
+
+              <h3 id="puzzleTitle" class="font-display text-xl sm:text-2xl font-bold text-white">
+                Мат по восьмой горизонтали
+              </h3>
+
+              <p id="puzzleObjective" class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                Ход белых. Найдите решающий удар, ставящий немедленный мат чёрному королю! Кликните по фигуре на доске, а затем на целевую клетку.
+              </p>
+
+              <!-- Индикатор результата решения -->
+              <div id="puzzleFeedbackBox" class="hidden rounded-2xl p-4 border text-sm font-medium"></div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button onclick="showPuzzleHint()" class="px-5 py-2.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-gold-500/40 text-gold-400 text-xs sm:text-sm font-bold transition">
+                  💡 Подсказка
+                </button>
+                <button onclick="loadPuzzle(currentPuzzleIndex)" class="px-5 py-2.5 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-slate-700 text-slate-300 text-xs sm:text-sm font-semibold transition">
+                  🔄 Сбросить позицию
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. РЕЙТИНГ И ТУРНИРЫ ==================== -->
+    <section id="esports" class="py-10 md:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="glass-panel rounded-3xl border border-amber-500/20 p-6 sm:p-8 lg:p-10">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-widest text-gold-400">Зал славы и соревнования</span>
+              <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-1">
+                РЕЙТИНГ И ТУРНИРЫ
+              </h2>
+            </div>
+
+            <div class="inline-flex p-1.5 rounded-2xl bg-obsidian-950 border border-slate-800 self-start">
+              <button id="esportsLeadersBtn" onclick="switchEsportsTab('leaders')" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gold-500 text-obsidian-950 transition">
+                🏆 Топ гроссмейстеров
+              </button>
+              <button id="esportsTournamentsBtn" onclick="switchEsportsTab('tournaments')" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition">
+                ⚔️ Турниры Арены
+              </button>
+            </div>
+          </div>
+
+          <!-- Таблица лидеров -->
+          <div id="leadersTableWrapper" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                  <th class="py-3.5 px-4">Место</th>
+                  <th class="py-3.5 px-4">Игрок</th>
+                  <th class="py-3.5 px-4">Титул</th>
+                  <th class="py-3.5 px-4">Серия побед</th>
+                  <th class="py-3.5 px-4 text-right">Рейтинг ELO</th>
+                </tr>
+              </thead>
+              <tbody id="chessLeaderboardBody" class="divide-y divide-slate-800/60 text-sm"></tbody>
+            </table>
+          </div>
+
+          <!-- Список турниров -->
+          <div id="tournamentsGridWrapper" class="hidden grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 6. ПОДВАЛ (FOOTER) ==================== -->
+  <footer id="footer" class="border-t border-slate-800/90 bg-obsidian-950 pt-12 pb-8 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-800/80">
+        <div class="space-y-3">
+          <div class="font-display font-black text-xl text-white">
+            CHESS <span class="text-gold-400">ZONE</span>
+          </div>
+          <p class="text-slate-400 text-sm leading-relaxed">
+            Современный шахматный портал для игры онлайн, анализа партий, тактических тренировок и участия в рейтинговых аренах.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-display text-sm font-bold text-white uppercase tracking-wider mb-4">Навигация</h4>
+          <ul class="space-y-2 text-sm text-slate-400">
+            <li><a href="#play-arena" class="hover:text-gold-400 transition">Шахматная доска</a></li>
+            <li><a href="#modes" class="hover:text-gold-400 transition">Контроль времени</a></li>
+            <li><a href="#puzzles" class="hover:text-gold-400 transition">Тактические задачи</a></li>
+            <li><a href="#esports" class="hover:text-gold-400 transition">Таблица лидеров</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display text-sm font-bold text-white uppercase tracking-wider mb-4">Клуб и правила</h4>
+          <ul class="space-y-2 text-sm text-slate-400">
+            <li><a href="#footer" class="hover:text-gold-400 transition">Кодекс честной игры (Anti-Cheat)</a></li>
+            <li><a href="#footer" class="hover:text-gold-400 transition">Система расчёта ELO</a></li>
+            <li><a href="#footer" class="hover:text-gold-400 transition">Регламент турниров</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display text-sm font-bold text-white uppercase tracking-wider mb-4">Клубная рассылка</h4>
+          <p class="text-slate-400 text-sm mb-3">Разборы партий чемпионов мира и анонсы призовых турниров каждую неделю.</p>
+          <form id="clubNewsletterForm" class="space-y-2.5">
+            <input type="email" id="clubEmailInput" required placeholder="Ваш e-mail..." class="w-full bg-obsidian-900 border border-slate-700 focus:border-gold-400 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none" />
+            <button type="submit" class="w-full btn-gold py-2.5 rounded-xl font-bold text-sm">
+              Вступить в клуб
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <p>© 2026 CHESS ZONE. Все права защищены. Интеллектуальная территория шахмат.</p>
+        <p>Сервер: <span class="text-emerald-400 font-mono">EU-CENTRAL • 14 мс</span></p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== МОДАЛЬНЫЕ ОКНА ==================== -->
+
+  <!-- 1. Модальное окно превращения пешки (Promotion) -->
+  <div id="promotionModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-gold-500/40 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl">
+      <h3 class="font-display text-xl font-bold text-white mb-2">Превращение пешки</h3>
+      <p class="text-xs text-slate-400 mb-5">Выберите фигуру, в которую превратится ваша пешка</p>
+      <div id="promotionChoices" class="grid grid-cols-4 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- 2. Модальное окно Профиля и Статистики ELO -->
+  <div id="userProfileModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel border border-gold-500/40 rounded-3xl max-w-md w-full p-6 sm:p-8 relative shadow-2xl">
+      <button id="closeUserProfileModal" class="absolute top-5 right-5 w-9 h-9 rounded-xl bg-obsidian-900 border border-slate-700 text-slate-300 hover:text-white flex items-center justify-center">
+        ✕
+      </button>
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-400 to-amber-600 text-obsidian-950 font-display font-black text-3xl mx-auto flex items-center justify-center mb-3 shadow-lg">
+          ♔
+        </div>
+        <h3 class="font-display text-2xl font-bold text-white">ПРОФИЛЬ ШАХМАТИСТА</h3>
+        <p class="text-xs text-slate-400 mt-1">Настройте никнейм и отслеживайте рейтинг ELO</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 mb-5">
+        <div class="bg-obsidian-950 p-3 rounded-2xl border border-slate-800 text-center">
+          <span class="text-[11px] text-slate-400 block">⚡ Блиц</span>
+          <span id="modalBlitzElo" class="font-mono font-bold text-gold-400 text-base">1540</span>
+        </div>
+        <div class="bg-obsidian-950 p-3 rounded-2xl border border-slate-800 text-center">
+          <span class="text-[11px] text-slate-400 block">⏱️ Рапид</span>
+          <span id="modalRapidElo" class="font-mono font-bold text-emerald-400 text-base">1620</span>
+        </div>
+        <div class="bg-obsidian-950 p-3 rounded-2xl border border-slate-800 text-center">
+          <span class="text-[11px] text-slate-400 block">🚀 Пуля</span>
+          <span id="modalBulletElo" class="font-mono font-bold text-cyan-400 text-base">1495</span>
+        </div>
+      </div>
+
+      <form id="profileSaveForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Ваш никнейм</label>
+          <input type="text" id="profileNicknameInput" required placeholder="Введите никнейм..." class="w-full bg-obsidian-900 border border-slate-700 focus:border-gold-400 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full btn-gold py-3 rounded-xl font-bold text-sm">
+          Сохранить профиль
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Контейнер всплывающих уведомлений -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== ПОЛНЫЙ ШАХМАТНЫЙ ДВИЖОК И ЛОГИКА ==================== -->
+  <script>
+    // ---------- УВЕДОМЛЕНИЯ (TOAST) ----------
+    function showToast(msg, type = 'gold') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const border = type === 'emerald' ? 'border-emerald-500/60' : type === 'red' ? 'border-rose-500/60' : 'border-gold-500/60';
+      const icon = type === 'emerald' ? '✅' : type === 'red' ? '⚠️' : '♚';
+      el.className = `pointer-events-auto glass-panel border ${border} rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 text-sm text-white transition-all duration-300 translate-y-4 opacity-0`;
+      el.innerHTML = `<span class="text-lg">${icon}</span><span class="flex-1">${msg}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-4', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-4', 'opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // ---------- ЗВУКОВЫЕ ЭФФЕКТЫ (WEB AUDIO API) ----------
+    class ChessAudio {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+      play(type) {
+        if (!this.enabled) return;
+        try {
+          if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          if (type === 'move') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.start(now);
+            osc.stop(now + 0.08);
+          } else if (type === 'capture') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.exponentialRampToValueAtTime(65, now + 0.13);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc.start(now);
+            osc.stop(now + 0.13);
+          } else if (type === 'check') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(580, now);
+            osc.frequency.setValueAtTime(760, now + 0.09);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.22);
+          } else if (type === 'end') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554, now + 0.12);
+            osc.frequency.setValueAtTime(659, now + 0.24);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.start(now);
+            osc.stop(now + 0.45);
+          }
+        } catch (e) {}
+      }
+    }
+    const chessAudio = new ChessAudio();
+
+    // ---------- ШАХМАТНЫЕ ФИГУРЫ И КОНСТАНТЫ ----------
+    const PIECE_SYMBOLS = {
+      wP: '♙', wR: '♖', wN: '♘', wB: '♗', wQ: '♕', wK: '♔',
+      bP: '♟', bR: '♜', bN: '♞', bB: '♝', bQ: '♛', bK: '♚'
+    };
+
+    const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+
+    // Таблицы позиционной оценки (Piece-Square Tables) для умного бота
+    const PST_PAWN = [
+      [0,  0,  0,  0,  0,  0,  0,  0],
+      [50, 50, 50, 50, 50, 50, 50, 50],
+      [10, 10, 20, 30, 30, 20, 10, 10],
+      [5,  5, 10, 25, 25, 10,  5,  5],
+      [0,  0,  0, 20, 20,  0,  0,  0],
+      [5, -5,-10,  0,  0,-10, -5,  5],
+      [5, 10, 10,-20,-20, 10, 10,  5],
+      [0,  0,  0,  0,  0,  0,  0,  0]
+    ];
+
+    const PST_KNIGHT = [
+      [-50,-40,-30,-30,-30,-30,-40,-50],
+      [-40,-20,  0,  0,  0,  0,-20,-40],
+      [-30,  0, 10, 15, 15, 10,  0,-30],
+      [-30,  5, 15, 20, 20, 15,  5,-30],
+      [-30,  0, 15, 20, 20, 15,  0,-30],
+      [-30,  5, 10, 15, 15, 10,  5,-30],
+      [-40,-20,  0,  5,  5,  0,-20,-40],
+      [-50,-40,-30,-30,-30,-30,-40,-50]
+    ];
+
+    // ---------- ПОЛНЫЙ ШАХМАТНЫЙ ДВИЖОК (ПРАВИЛА, РОКИРОВКА, ВЗЯТИЕ НА ПРОХОДЕ, ИИ) ----------
+    class ChessEngine {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.board = [
+          ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+          ['bP','bP','bP','bP','bP','bP','bP','bP'],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          ['wP','wP','wP','wP','wP','wP','wP','wP'],
+          ['wR','wN','wB','wQ','wK','wB','wN','wR']
+        ];
+        this.turn = 'w';
+        this.castling = { wK: true, wQ: true, bK: true, bQ: true };
+        this.enPassant = null; // { r, c }
+        this.history = [];
+        this.moveLog = [];
+        this.captured = { w: [], b: [] };
+      }
+
+      cloneState() {
+        return {
+          board: this.board.map(row => [...row]),
+          turn: this.turn,
+          castling: { ...this.castling },
+          enPassant: this.enPassant ? { ...this.enPassant } : null,
+          captured: { w: [...this.captured.w], b: [...this.captured.b] },
+          moveLog: [...this.moveLog]
+        };
+      }
+
+      restoreState(state) {
+        this.board = state.board.map(row => [...row]);
+        this.turn = state.turn;
+        this.castling = { ...state.castling };
+        this.enPassant = state.enPassant ? { ...state.enPassant } : null;
+        this.captured = { w: [...state.captured.w], b: [...state.captured.b] };
+        this.moveLog = [...state.moveLog];
+      }
+
+      inBounds(r, c) {
+        return r >= 0 && r < 8 && c >= 0 && c < 8;
+      }
+
+      findKing(color, board = this.board) {
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if (board[r][c] === color + 'K') return { r, c };
+          }
+        }
+        return null;
+      }
+
+      isSquareAttacked(r, c, byColor, board = this.board) {
+        // Атака пешками
+        const pawnDir = byColor === 'w' ? 1 : -1;
+        for (const dc of [-1, 1]) {
+          const pr = r + pawnDir, pc = c + dc;
+          if (this.inBounds(pr, pc) && board[pr][pc] === byColor + 'P') return true;
+        }
+
+        // Атака конём
+        const knightOffsets = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+        for (const [dr, dc] of knightOffsets) {
+          const nr = r + dr, nc = c + dc;
+          if (this.inBounds(nr, nc) && board[nr][nc] === byColor + 'N') return true;
+        }
+
+        // Атака королём
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const kr = r + dr, kc = c + dc;
+            if (this.inBounds(kr, kc) && board[kr][kc] === byColor + 'K') return true;
+          }
+        }
+
+        // Прямые линии (Ладья / Ферзь)
+        const orthoDirs = [[-1,0],[1,0],[0,-1],[0,1]];
+        for (const [dr, dc] of orthoDirs) {
+          let cr = r + dr, cc = c + dc;
+          while (this.inBounds(cr, cc)) {
+            const p = board[cr][cc];
+            if (p) {
+              if (p === byColor + 'R' || p === byColor + 'Q') return true;
+              break;
+            }
+            cr += dr; cc += dc;
+          }
+        }
+
+        // Диагонали (Слон / Ферзь)
+        const diagDirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+        for (const [dr, dc] of diagDirs) {
+          let cr = r + dr, cc = c + dc;
+          while (this.inBounds(cr, cc)) {
+            const p = board[cr][cc];
+            if (p) {
+              if (p === byColor + 'B' || p === byColor + 'Q') return true;
+              break;
+            }
+            cr += dr; cc += dc;
+          }
+        }
+
+        return false;
+      }
+
+      isInCheck(color, board = this.board) {
+        const king = this.findKing(color, board);
+        if (!king) return false;
+        const enemy = color === 'w' ? 'b' : 'w';
+        return this.isSquareAttacked(king.r, king.c, enemy, board);
+      }
+
+      generatePseudoMoves(r, c) {
+        const piece = this.board[r][c];
+        if (!piece) return [];
+        const color = piece[0];
+        const type = piece[1];
+        const enemy = color === 'w' ? 'b' : 'w';
+        const moves = [];
+
+        if (type === 'P') {
+          const dir = color === 'w' ? -1 : 1;
+          const startRow = color === 'w' ? 6 : 1;
+          const promoRow = color === 'w' ? 0 : 7;
+
+          // Ход вперёд на 1
+          if (this.inBounds(r + dir, c) && !this.board[r + dir][c]) {
+            moves.push({ fromR: r, fromC: c, toR: r + dir, toC: c, isPromo: (r + dir) === promoRow });
+            // Двойной ход с начальной позиции
+            if (r === startRow && !this.board[r + dir * 2][c]) {
+              moves.push({ fromR: r, fromC: c, toR: r + dir * 2, toC: c, isDoublePawn: true });
+            }
+          }
+
+          // Взятия по диагонали и взятие на проходе
+          for (const dc of [-1, 1]) {
+            const tr = r + dir, tc = c + dc;
+            if (!this.inBounds(tr, tc)) continue;
+            const target = this.board[tr][tc];
+            if (target && target[0] === enemy) {
+              moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, isCapture: true, isPromo: tr === promoRow });
+            } else if (this.enPassant && this.enPassant.r === tr && this.enPassant.c === tc) {
+              moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, isCapture: true, isEnPassant: true });
+            }
+          }
+        } else if (type === 'N') {
+          const offsets = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+          for (const [dr, dc] of offsets) {
+            const tr = r + dr, tc = c + dc;
+            if (!this.inBounds(tr, tc)) continue;
+            const target = this.board[tr][tc];
+            if (!target || target[0] === enemy) {
+              moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, isCapture: Boolean(target) });
+            }
+          }
+        } else if (type === 'B' || type === 'R' || type === 'Q') {
+          const dirs = [];
+          if (type === 'R' || type === 'Q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+          if (type === 'B' || type === 'Q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+          for (const [dr, dc] of dirs) {
+            let tr = r + dr, tc = c + dc;
+            while (this.inBounds(tr, tc)) {
+              const target = this.board[tr][tc];
+              if (!target) {
+                moves.push({ fromR: r, fromC: c, toR: tr, toC: tc });
+              } else {
+                if (target[0] === enemy) {
+                  moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, isCapture: true });
+                }
+                break;
+              }
+              tr += dr; tc += dc;
+            }
+          }
+        } else if (type === 'K') {
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const tr = r + dr, tc = c + dc;
+              if (!this.inBounds(tr, tc)) continue;
+              const target = this.board[tr][tc];
+              if (!target || target[0] === enemy) {
+                moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, isCapture: Boolean(target) });
+              }
+            }
+          }
+          // Рокировка
+          const homeRow = color === 'w' ? 7 : 0;
+          if (r === homeRow && c === 4 && !this.isInCheck(color)) {
+            // Короткая (O-O)
+            if (this.castling[color + 'K'] && !this.board[homeRow][5] && !this.board[homeRow][6] && this.board[homeRow][7] === color + 'R') {
+              if (!this.isSquareAttacked(homeRow, 5, enemy) && !this.isSquareAttacked(homeRow, 6, enemy)) {
+                moves.push({ fromR: r, fromC: c, toR: homeRow, toC: 6, isCastle: 'K' });
+              }
+            }
+            // Длинная (O-O-O)
+            if (this.castling[color + 'Q'] && !this.board[homeRow][3] && !this.board[homeRow][2] && !this.board[homeRow][1] && this.board[homeRow][0] === color + 'R') {
+              if (!this.isSquareAttacked(homeRow, 3, enemy) && !this.isSquareAttacked(homeRow, 2, enemy)) {
+                moves.push({ fromR: r, fromC: c, toR: homeRow, toC: 2, isCastle: 'Q' });
+              }
+            }
+          }
+        }
+
+        return moves;
+      }
+
+      getLegalMovesForSquare(r, c) {
+        const piece = this.board[r][c];
+        if (!piece || piece[0] !== this.turn) return [];
+        const pseudo = this.generatePseudoMoves(r, c);
+        const legal = [];
+
+        for (const move of pseudo) {
+          const snapshot = this.cloneState();
+          this.applyMoveInternal(move, 'Q');
+          if (!this.isInCheck(piece[0])) {
+            legal.push(move);
+          }
+          this.restoreState(snapshot);
+        }
+        return legal;
+      }
+
+      getAllLegalMoves(color = this.turn) {
+        const all = [];
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if (this.board[r][c] && this.board[r][c][0] === color) {
+              all.push(...this.getLegalMovesForSquare(r, c));
+            }
+          }
+        }
+        return all;
+      }
+
+      applyMoveInternal(move, promoChoice = 'Q') {
+        const piece = this.board[move.fromR][move.fromC];
+        const color = piece[0];
+        const type = piece[1];
+        const target = this.board[move.toR][move.toC];
+
+        if (target) {
+          this.captured[color].push(target);
+        }
+
+        // Взятие на проходе
+        if (move.isEnPassant) {
+          const capRow = color === 'w' ? move.toR + 1 : move.toR - 1;
+          const epPawn = this.board[capRow][move.toC];
+          if (epPawn) this.captured[color].push(epPawn);
+          this.board[capRow][move.toC] = null;
+        }
+
+        this.board[move.toR][move.toC] = move.isPromo ? (color + promoChoice) : piece;
+        this.board[move.fromR][move.fromC] = null;
+
+        // Рокировка — перемещение ладьи
+        if (move.isCastle === 'K') {
+          this.board[move.fromR][5] = this.board[move.fromR][7];
+          this.board[move.fromR][7] = null;
+        } else if (move.isCastle === 'Q') {
+          this.board[move.fromR][3] = this.board[move.fromR][0];
+          this.board[move.fromR][0] = null;
+        }
+
+        // Обновление прав на рокировку
+        if (type === 'K') {
+          this.castling[color + 'K'] = false;
+          this.castling[color + 'Q'] = false;
+        }
+        if (type === 'R') {
+          if (move.fromR === 7 && move.fromC === 0) this.castling.wQ = false;
+          if (move.fromR === 7 && move.fromC === 7) this.castling.wK = false;
+          if (move.fromR === 0 && move.fromC === 0) this.castling.bQ = false;
+          if (move.fromR === 0 && move.fromC === 7) this.castling.bK = false;
+        }
+        if (move.toR === 7 && move.toC === 0) this.castling.wQ = false;
+        if (move.toR === 7 && move.toC === 7) this.castling.wK = false;
+        if (move.toR === 0 && move.toC === 0) this.castling.bQ = false;
+        if (move.toR === 0 && move.toC === 7) this.castling.bK = false;
+
+        // Обновление поля взятия на проходе
+        if (move.isDoublePawn) {
+          this.enPassant = { r: (move.fromR + move.toR) / 2, c: move.fromC };
+        } else {
+          this.enPassant = null;
+        }
+
+        this.turn = color === 'w' ? 'b' : 'w';
+      }
+
+      formatSAN(move, piece, promoChoice, isCheck, isMate) {
+        if (move.isCastle === 'K') return 'O-O' + (isMate ? '#' : isCheck ? '+' : '');
+        if (move.isCastle === 'Q') return 'O-O-O' + (isMate ? '#' : isCheck ? '+' : '');
+        const files = 'abcdefgh';
+        const ranks = '87654321';
+        const type = piece[1];
+        const dest = files[move.toC] + ranks[move.toR];
+        let san = '';
+        if (type === 'P') {
+          if (move.isCapture) san += files[move.fromC] + 'x';
+          san += dest;
+          if (move.isPromo) san += '=' + promoChoice;
+        } else {
+          san += type + (move.isCapture ? 'x' : '') + dest;
+        }
+        if (isMate) san += '#';
+        else if (isCheck) san += '+';
+        return san;
+      }
+
+      makeMove(move, promoChoice = 'Q') {
+        const snapshot = this.cloneState();
+        this.history.push(snapshot);
+
+        const movingPiece = this.board[move.fromR][move.fromC];
+        this.applyMoveInternal(move, promoChoice);
+
+        const nextMoves = this.getAllLegalMoves(this.turn);
+        const inCheck = this.isInCheck(this.turn);
+        const isMate = inCheck && nextMoves.length === 0;
+        const isStalemate = !inCheck && nextMoves.length === 0;
+
+        const san = this.formatSAN(move, movingPiece, promoChoice, inCheck, isMate);
+        this.moveLog.push({
+          color: movingPiece[0],
+          san,
+          from: { r: move.fromR, c: move.fromC },
+          to: { r: move.toR, c: move.toC }
+        });
+
+        return { inCheck, isMate, isStalemate, isCapture: Boolean(move.isCapture) };
+      }
+
+      undo() {
+        if (this.history.length === 0) return false;
+        const prev = this.history.pop();
+        this.restoreState(prev);
+        return true;
+      }
+
+      // Оценка позиции для ИИ (Минимакс с альфа-бета отсечением)
+      evaluateBoard() {
+        let score = 0;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const p = this.board[r][c];
+            if (!p) continue;
+            const color = p[0];
+            const type = p[1];
+            let val = PIECE_VALUES[type] || 0;
+            const tableRow = color === 'w' ? r : 7 - r;
+            if (type === 'P') val += PST_PAWN[tableRow][c];
+            if (type === 'N') val += PST_KNIGHT[tableRow][c];
+            score += color === 'w' ? val : -val;
+          }
+        }
+        return score;
+      }
+
+      minimax(depth, alpha, beta, isMaximizing) {
+        const moves = this.getAllLegalMoves(this.turn);
+        if (depth === 0 || moves.length === 0) {
+          if (moves.length === 0) {
+            if (this.isInCheck(this.turn)) {
+              return isMaximizing ? -99999 - depth : 99999 + depth;
+            }
+            return 0; // Пат
+          }
+          return this.evaluateBoard();
+        }
+
+        // Сортировка взятий для ускорения альфа-бета отсечения
+        moves.sort((a, b) => (b.isCapture ? 1 : 0) - (a.isCapture ? 1 : 0));
+
+        if (isMaximizing) {
+          let maxEval = -Infinity;
+          for (const m of moves) {
+            const snap = this.cloneState();
+            this.applyMoveInternal(m, 'Q');
+            const ev = this.minimax(depth - 1, alpha, beta, false);
+            this.restoreState(snap);
+            maxEval = Math.max(maxEval, ev);
+            alpha = Math.max(alpha, ev);
+            if (beta <= alpha) break;
+          }
+          return maxEval;
+        } else {
+          let minEval = Infinity;
+          for (const m of moves) {
+            const snap = this.cloneState();
+            this.applyMoveInternal(m, 'Q');
+            const ev = this.minimax(depth - 1, alpha, beta, true);
+            this.restoreState(snap);
+            minEval = Math.min(minEval, ev);
+            beta = Math.min(beta, ev);
+            if (beta <= alpha) break;
+          }
+          return minEval;
+        }
+      }
+
+      getBestAIMove(level) {
+        const moves = this.getAllLegalMoves(this.turn);
+        if (moves.length === 0) return null;
+
+        // Уровень 1 (Новичок): случайный ход с небольшим приоритетом взятий
+        if (level === 1) {
+          const captures = moves.filter(m => m.isCapture);
+          if (captures.length > 0 && Math.random() < 0.45) {
+            return captures[Math.floor(Math.random() * captures.length)];
+          }
+          return moves[Math.floor(Math.random() * moves.length)];
+        }
+
+        // Уровень 2 (Клубный игрок - глубина 2) или Уровень 3 (Мастер - глубина 3)
+        const depth = level === 3 ? 3 : 2;
+        const isMaximizing = this.turn === 'w';
+        let bestMove = moves[0];
+        let bestVal = isMaximizing ? -Infinity : Infinity;
+
+        // Перемешиваем для разнообразия при равных оценках
+        moves.sort(() => Math.random() - 0.5);
+
+        for (const m of moves) {
+          const snap = this.cloneState();
+          this.applyMoveInternal(m, 'Q');
+          const val = this.minimax(depth - 1, -Infinity, Infinity, !isMaximizing);
+          this.restoreState(snap);
+
+          if (isMaximizing && val > bestVal) {
+            bestVal = val;
+            bestMove = m;
+          } else if (!isMaximizing && val < bestVal) {
+            bestVal = val;
+            bestMove = m;
+          }
+        }
+        return bestMove;
+      }
+    }
+
+    // ---------- СОСТОЯНИЕ ИГРОВОЙ АРЕНЫ ----------
+    const game = new ChessEngine();
+    let selectedSquare = null; // { r, c }
+    let validMoves = [];
+    let boardFlipped = false;
+    let gameEnded = false;
+    let aiThinking = false;
+    let pendingPromoMove = null;
+
+    // Часы
+    let timeControl = 'rapid'; // 'blitz' | 'rapid' | 'unlimited'
+    let clocks = { w: 600, b: 600 };
+    let increment = 0;
+    let clockInterval = null;
+
+    function configureClocks(tc) {
+      timeControl = tc;
+      clearInterval(clockInterval);
+      clockInterval = null;
+      if (tc === 'blitz') {
+        clocks = { w: 180, b: 180 };
+        increment = 2;
+      } else if (tc === 'rapid') {
+        clocks = { w: 600, b: 600 };
+        increment = 0;
+      } else {
+        clocks = { w: Infinity, b: Infinity };
+        increment = 0;
+      }
+      updateClocksUI();
+    }
+
+    function formatClock(sec) {
+      if (!isFinite(sec)) return '∞';
+      const m = Math.floor(Math.max(0, sec) / 60);
+      const s = Math.floor(Math.max(0, sec) % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateClocksUI() {
+      const topColor = boardFlipped ? 'w' : 'b';
+      const bottomColor = boardFlipped ? 'b' : 'w';
+      const topBox = document.getElementById('topClockBox');
+      const bottomBox = document.getElementById('bottomClockBox');
+
+      topBox.textContent = formatClock(clocks[topColor]);
+      bottomBox.textContent = formatClock(clocks[bottomColor]);
+
+      topBox.className = `font-mono font-bold text-base sm:text-lg px-3.5 py-1.5 rounded-xl bg-obsidian-950 border ${game.turn === topColor && !gameEnded ? 'border-gold-500 text-gold-400' : 'border-slate-700 text-slate-400'}`;
+      bottomBox.className = `font-mono font-bold text-base sm:text-lg px-3.5 py-1.5 rounded-xl bg-obsidian-950 border ${game.turn === bottomColor && !gameEnded ? 'border-gold-500 text-gold-400' : 'border-slate-700 text-slate-400'}`;
+    }
+
+    function startClockTimer() {
+      if (clockInterval || timeControl === 'unlimited' || gameEnded) return;
+      clockInterval = setInterval(() => {
+        if (gameEnded || game.moveLog.length === 0) return;
+        clocks[game.turn] -= 1;
+        updateClocksUI();
+        if (clocks[game.turn] <= 0) {
+          clearInterval(clockInterval);
+          const winner = game.turn === 'w' ? 'Чёрные' : 'Белые';
+          endChessGame('⏱️', 'ВРЕМЯ ВЫШЛО!', `${winner} победили по времени`);
+        }
+      }, 1000);
+    }
+
+    function endChessGame(icon, title, subtitle) {
+      gameEnded = true;
+      clearInterval(clockInterval);
+      chessAudio.play('end');
+      document.getElementById('gameOverIcon').textContent = icon;
+      document.getElementById('gameOverTitle').textContent = title;
+      document.getElementById('gameOverSubtitle').textContent = subtitle;
+      document.getElementById('gameOverBanner').classList.remove('hidden');
+      document.getElementById('gameStatusText').textContent = title;
+      document.getElementById('gameSubStatus').textContent = subtitle;
+    }
+
+    // ---------- ОТРИСОВКА ДОСКИ И ПАНЕЛИ ----------
+    function renderChessBoard() {
+      const grid = document.getElementById('chessBoardGrid');
+      const files = ['a','b','c','d','e','f','g','h'];
+      const ranks = ['8','7','6','5','4','3','2','1'];
+      const lastMove = game.moveLog[game.moveLog.length - 1];
+      const inCheck = game.isInCheck(game.turn);
+      const kingPos = inCheck ? game.findKing(game.turn) : null;
+
+      let html = '';
+      for (let i = 0; i < 8; i++) {
+        for (let j = 0; j < 8; j++) {
+          const r = boardFlipped ? 7 - i : i;
+          const c = boardFlipped ? 7 - j : j;
+          const isLight = (r + c) % 2 === 0;
+          const piece = game.board[r][c];
+          const isSelected = selectedSquare && selectedSquare.r === r && selectedSquare.c === c;
+          const isLast = lastMove && ((lastMove.from.r === r && lastMove.from.c === c) || (lastMove.to.r === r && lastMove.to.c === c));
+          const isKingCheck = kingPos && kingPos.r === r && kingPos.c === c;
+          const moveTarget = validMoves.find(m => m.toR === r && m.toC === c);
+
+          let sqClasses = `chess-square relative flex items-center justify-center cursor-pointer ${isLight ? 'sq-light' : 'sq-dark'}`;
+          if (isSelected) sqClasses += ' sq-selected';
+          if (isLast) sqClasses += ' sq-last-move';
+          if (isKingCheck) sqClasses += ' sq-check';
+
+          // Координаты по краям доски
+          const rankLabel = j === 0 ? `<span class="absolute top-0.5 left-1 text-[10px] font-mono font-bold ${isLight ? 'text-slate-700' : 'text-stone-300'} select-none">${ranks[r]}</span>` : '';
+          const fileLabel = i === 7 ? `<span class="absolute bottom-0.5 right-1 text-[10px] font-mono font-bold ${isLight ? 'text-slate-700' : 'text-stone-300'} select-none">${files[c]}</span>` : '';
+
+          // Маркеры допустимых ходов
+          let moveIndicator = '';
+          if (moveTarget) {
+            if (moveTarget.isCapture) {
+              moveIndicator = `<span class="absolute inset-1 rounded-full border-4 border-amber-500/80 pointer-events-none"></span>`;
+            } else {
+              moveIndicator = `<span class="w-3.5 h-3.5 rounded-full bg-amber-500/75 pointer-events-none shadow"></span>`;
+            }
+          }
+
+          // Фигура
+          let pieceHtml = '';
+          if (piece) {
+            const isWhite = piece[0] === 'w';
+            pieceHtml = `<span class="chess-piece text-3xl sm:text-4xl md:text-[44px] leading-none ${isWhite ? 'text-white' : 'text-slate-950'}">${PIECE_SYMBOLS[piece]}</span>`;
+          }
+
+          html += `<div onclick="handleSquareClick(${r}, ${c})" class="${sqClasses}">${rankLabel}${fileLabel}${moveIndicator}${pieceHtml}</div>`;
+        }
+      }
+      grid.innerHTML = html;
+      updateSidePanelUI();
+    }
+
+    function updateSidePanelUI() {
+      // Статус хода
+      const dot = document.getElementById('turnColorDot');
+      const statusText = document.getElementById('gameStatusText');
+      const subStatus = document.getElementById('gameSubStatus');
+
+      if (!gameEnded) {
+        const isWhiteTurn = game.turn === 'w';
+        dot.className = `w-3.5 h-3.5 rounded-full border ${isWhiteTurn ? 'bg-white border-slate-400' : 'bg-slate-900 border-gold-400'}`;
+        statusText.textContent = isWhiteTurn ? 'Ход белых' : 'Ход чёрных';
+        subStatus.textContent = game.isInCheck(game.turn) ? '⚠️ Шах королю!' : 'Сделайте ваш следующий ход';
+      }
+
+      // Имена игроков и срубленные фигуры
+      const mode = document.getElementById('opponentModeSelect').value;
+      const aiLevel = document.getElementById('aiLevelSelect').value;
+      const aiNames = { '1': 'ИИ-Бот (Новичок)', '2': 'ИИ-Бот (Клубный)', '3': 'ИИ-Бот (Мастер)' };
+      const topIsBlack = !boardFlipped;
+
+      document.getElementById('topPlayerName').textContent = mode === 'ai'
+        ? (topIsBlack ? aiNames[aiLevel] : 'Вы (Белые)')
+        : (topIsBlack ? 'Игрок 2 (Чёрные)' : 'Игрок 1 (Белые)');
+
+      document.getElementById('bottomPlayerName').textContent = mode === 'ai'
+        ? (topIsBlack ? 'Вы (Белые)' : aiNames[aiLevel])
+        : (topIsBlack ? 'Игрок 1 (Белые)' : 'Игрок 2 (Чёрные)');
+
+      // Материальный перевес и срубленные фигуры
+      const calcMat = (arr) => arr.reduce((sum, p) => sum + (PIECE_VALUES[p[1]] || 0), 0);
+      const wMat = calcMat(game.captured.w);
+      const bMat = calcMat(game.captured.b);
+      const diff = (wMat - bMat) / 100;
+
+      const renderCap = (color) => {
+        const list = game.captured[color].map(p => PIECE_SYMBOLS[p]).join('');
+        const adv = color === 'w' && diff > 0 ? `<span class="ml-1.5 text-emerald-400 font-mono font-bold">+${diff}</span>`
+                  : color === 'b' && diff < 0 ? `<span class="ml-1.5 text-emerald-400 font-mono font-bold">+${Math.abs(diff)}</span>` : '';
+        return `<span>${list}</span>${adv}`;
+      };
+
+      document.getElementById('topCapturedRow').innerHTML = renderCap(topIsBlack ? 'b' : 'w');
+      document.getElementById('bottomCapturedRow').innerHTML = renderCap(topIsBlack ? 'w' : 'b');
+
+      // Нотация ходов
+      const logBox = document.getElementById('moveHistoryBox');
+      document.getElementById('moveCountLabel').textContent = `${game.moveLog.length} ходов`;
+      if (game.moveLog.length === 0) {
+        logBox.innerHTML = `<div class="text-slate-500 text-center py-16">История ходов появится после первого хода</div>`;
+      } else {
+        let rowsHtml = '';
+        for (let i = 0; i < game.moveLog.length; i += 2) {
+          const moveNum = Math.floor(i / 2) + 1;
+          const wMove = game.moveLog[i] ? game.moveLog[i].san : '';
+          const bMove = game.moveLog[i + 1] ? game.moveLog[i + 1].san : '';
+          rowsHtml += `
+            <div class="grid grid-cols-12 px-2 py-1 rounded-lg hover:bg-obsidian-900">
+              <span class="col-span-2 text-slate-500">${moveNum}.</span>
+              <span class="col-span-5 text-white font-semibold">${wMove}</span>
+              <span class="col-span-5 text-gold-400 font-semibold">${bMove}</span>
+            </div>
+          `;
+        }
+        logBox.innerHTML = rowsHtml;
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      updateClocksUI();
+    }
+
+    // ---------- ОБРАБОТКА КЛИКОВ И ХОДОВ ИГРОКА / ИИ ----------
+    function handleSquareClick(r, c) {
+      if (gameEnded || aiThinking) return;
+
+      const mode = document.getElementById('opponentModeSelect').value;
+      if (mode === 'ai' && game.turn === 'b') return; // В режиме с ботом игрок играет белыми
+
+      // Если выбрана целевая клетка для хода
+      const chosenMove = validMoves.find(m => m.toR === r && m.toC === c);
+      if (chosenMove) {
+        if (chosenMove.isPromo) {
+          openPromotionModal(chosenMove);
+        } else {
+          executePlayerMove(chosenMove, 'Q');
+        }
+        return;
+      }
+
+      // Выбор своей фигуры
+      const piece = game.board[r][c];
+      if (piece && piece[0] === game.turn) {
+        selectedSquare = { r, c };
+        validMoves = game.getLegalMovesForSquare(r, c);
+      } else {
+        selectedSquare = null;
+        validMoves = [];
+      }
+      renderChessBoard();
+    }
+
+    function openPromotionModal(move) {
+      pendingPromoMove = move;
+      const color = game.turn;
+      const choices = ['Q', 'R', 'B', 'N'];
+      const container = document.getElementById('promotionChoices');
+      container.innerHTML = choices.map(type => `
+        <button onclick="confirmPromotion('${type}')" class="p-3 rounded-2xl bg-obsidian-900 hover:bg-gold-500 hover:text-obsidian-950 border border-slate-700 text-3xl transition">
+          ${PIECE_SYMBOLS[color + type]}
+        </button>
+      `).join('');
+      document.getElementById('promotionModal').classList.remove('hidden');
+    }
+
+    function confirmPromotion(type) {
+      document.getElementById('promotionModal').classList.add('hidden');
+      if (pendingPromoMove) {
+        const m = pendingPromoMove;
+        pendingPromoMove = null;
+        executePlayerMove(m, type);
+      }
+    }
+
+    function executePlayerMove(move, promoChoice) {
+      const movingColor = game.turn;
+      const res = game.makeMove(move, promoChoice);
+      if (increment > 0 && isFinite(clocks[movingColor])) {
+        clocks[movingColor] += increment;
+      }
+      selectedSquare = null;
+      validMoves = [];
+
+      if (res.isMate) {
+        chessAudio.play('check');
+        renderChessBoard();
+        const winner = movingColor === 'w' ? 'Белые' : 'Чёрные';
+        endChessGame('👑', 'ШАХ И МАТ!', `${winner} одержали блестящую победу!`);
+        return;
+      }
+      if (res.isStalemate) {
+        renderChessBoard();
+        endChessGame('🤝', 'ПАТ — НИЧЬЯ!', 'У соперника не осталось допустимых ходов');
+        return;
+      }
+
+      if (res.inCheck) chessAudio.play('check');
+      else if (res.isCapture) chessAudio.play('capture');
+      else chessAudio.play('move');
+
+      startClockTimer();
+      renderChessBoard();
+
+      // Если режим против ИИ и настал ход чёрных
+      const mode = document.getElementById('opponentModeSelect').value;
+      if (mode === 'ai' && game.turn === 'b' && !gameEnded) {
+        triggerAIMove();
+      }
+    }
+
+    function triggerAIMove() {
+      aiThinking = true;
+      document.getElementById('aiThinkingBadge').classList.remove('hidden');
+
+      setTimeout(() => {
+        const level = parseInt(document.getElementById('aiLevelSelect').value, 10);
+        const aiMove = game.getBestAIMove(level);
+        aiThinking = false;
+        document.getElementById('aiThinkingBadge').classList.add('hidden');
+
+        if (!aiMove) return;
+
+        const res = game.makeMove(aiMove, 'Q');
+        if (increment > 0 && isFinite(clocks.b)) {
+          clocks.b += increment;
+        }
+
+        if (res.isMate) {
+          renderChessBoard();
+          endChessGame('🤖', 'МАТ ОТ ИИ!', 'Компьютерный гроссмейстер оказался сильнее');
+          return;
+        }
+        if (res.isStalemate) {
+          renderChessBoard();
+          endChessGame('🤝', 'ПАТ — НИЧЬЯ!', 'Партия завершилась вничью');
+          return;
+        }
+
+        if (res.inCheck) chessAudio.play('check');
+        else if (res.isCapture) chessAudio.play('capture');
+        else chessAudio.play('move');
+
+        renderChessBoard();
+      }, 360);
+    }
+
+    function resetChessGame() {
+      game.reset();
+      selectedSquare = null;
+      validMoves = [];
+      gameEnded = false;
+      aiThinking = false;
+      document.getElementById('gameOverBanner').classList.add('hidden');
+      document.getElementById('aiThinkingBadge').classList.add('hidden');
+      configureClocks(document.getElementById('timeControlSelect').value);
+      renderChessBoard();
+    }
+
+    function undoLastMove() {
+      if (gameEnded || aiThinking || game.history.length === 0) return;
+      const mode = document.getElementById('opponentModeSelect').value;
+      if (mode === 'ai' && game.history.length >= 2) {
+        game.undo();
+        game.undo();
+      } else {
+        game.undo();
+      }
+      selectedSquare = null;
+      validMoves = [];
+      renderChessBoard();
+      showToast('Последний ход отменён', 'gold');
+    }
+
+    function flipChessBoard() {
+      boardFlipped = !boardFlipped;
+      renderChessBoard();
+    }
+
+    function resignChessGame() {
+      if (gameEnded) return;
+      const loser = game.turn === 'w' ? 'Белые' : 'Чёрные';
+      const winner = game.turn === 'w' ? 'Чёрные' : 'Белые';
+      endChessGame('🏳️', 'СДАЧА ПАРТИИ', `${loser} сдались. Победа присуждена: ${winner}`);
+    }
+
+    function quickStartGame(tc, mode) {
+      document.getElementById('timeControlSelect').value = tc;
+      document.getElementById('opponentModeSelect').value = mode;
+      resetChessGame();
+      document.getElementById('play-arena').scrollIntoView({ behavior: 'smooth' });
+      const labels = { blitz: 'Блиц 3+2', rapid: 'Рапид 10+0', unlimited: 'Партия без часов' };
+      showToast(`Запущен режим: ${labels[tc]}`, 'emerald');
+    }
+
+    // ---------- ТАКТИЧЕСКИЕ ЗАДАЧИ ДНЯ ----------
+    const PUZZLES = [
+      {
+        title: 'Мат по восьмой горизонтали',
+        rating: '1450 ELO',
+        objective: 'Ход белых. Чёрный король заперт собственными пешками на последней горизонтали. Найдите решающий ход ладьёй!',
+        hint: 'Обратите внимание на поле d8 — оно никем не защищено.',
+        board: [
+          [null,null,null,null,null,null,'bK',null],
+          [null,null,null,null,null,'bP','bP','bP'],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,'wP','wP','wP'],
+          [null,null,null,'wR',null,null,'wK',null]
+        ],
+        solution: { fromR: 7, fromC: 3, toR: 0, toC: 3 }
+      },
+      {
+        title: 'Королевская вилка конём',
+        rating: '1680 ELO',
+        objective: 'Ход белых. Нападите одновременно на чёрного короля и чёрного ферзя одним точным прыжком коня!',
+        hint: 'Белый конь с поля d5 может прыгнуть на c7, объявляя шах королю на e8 и атакуя ферзя на a8.',
+        board: [
+          ['bQ',null,null,null,'bK',null,null,null],
+          [null,null,null,null,null,null,'bP','bP'],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,'wN',null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,'wP','wP','wP'],
+          [null,null,null,null,null,null,'wK',null]
+        ],
+        solution: { fromR: 3, fromC: 3, toR: 1, toC: 2 }
+      },
+      {
+        title: 'Классический спёртый мат',
+        rating: '1920 ELO',
+        objective: 'Ход белых. Чёрный король в углу на h8 полностью заблокирован своими фигурами. Поставьте красивый мат конём!',
+        hint: 'Прыжок коня с g5 на f7 лишает короля на h8 всех полей для отступления.',
+        board: [
+          [null,null,null,null,null,'bR','bK',null],
+          [null,null,null,null,null,null,'bP','bP'],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,'wN',null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,'wP','wP','wP'],
+          [null,null,null,null,null,null,'wK',null]
+        ],
+        solution: { fromR: 3, fromC: 6, toR: 1, toC: 5 }
+      }
+    ];
+
+    let currentPuzzleIndex = 0;
+    let puzzleBoardState = [];
+    let puzzleSelected = null;
+    let puzzleSolved = false;
+
+    function loadPuzzle(idx) {
+      currentPuzzleIndex = idx;
+      const p = PUZZLES[idx];
+      puzzleBoardState = p.board.map(r => [...r]);
+      puzzleSelected = null;
+      puzzleSolved = false;
+
+      document.getElementById('puzzleTitle').textContent = p.title;
+      document.getElementById('puzzleRatingBadge').textContent = p.rating;
+      document.getElementById('puzzleObjective').textContent = p.objective;
+
+      const fb = document.getElementById('puzzleFeedbackBox');
+      fb.classList.add('hidden');
+
+      document.querySelectorAll('.puzzle-tab-btn').forEach((btn, i) => {
+        btn.className = i === idx
+          ? 'puzzle-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-obsidian-950 transition'
+          : 'puzzle-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-obsidian-900 text-slate-300 border border-slate-700 hover:border-emerald-400 transition';
+      });
+
+      renderPuzzleBoard();
+    }
+
+    function renderPuzzleBoard() {
+      const grid = document.getElementById('puzzleBoardGrid');
+      let html = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isLight = (r + c) % 2 === 0;
+          const piece = puzzleBoardState[r][c];
+          const isSel = puzzleSelected && puzzleSelected.r === r && puzzleSelected.c === c;
+          let classes = `chess-square relative flex items-center justify-center cursor-pointer ${isLight ? 'sq-light' : 'sq-dark'}`;
+          if (isSel) classes += ' sq-selected';
+
+          let pHtml = '';
+          if (piece) {
+            const isWhite = piece[0] === 'w';
+            pHtml = `<span class="chess-piece text-2xl sm:text-3xl leading-none ${isWhite ? 'text-white' : 'text-slate-950'}">${PIECE_SYMBOLS[piece]}</span>`;
+          }
+          html += `<div onclick="handlePuzzleClick(${r}, ${c})" class="${classes}">${pHtml}</div>`;
+        }
+      }
+      grid.innerHTML = html;
+    }
+
+    function handlePuzzleClick(r, c) {
+      if (puzzleSolved) return;
+      const piece = puzzleBoardState[r][c];
+
+      if (!puzzleSelected) {
+        if (piece && piece[0] === 'w') {
+          puzzleSelected = { r, c };
+          renderPuzzleBoard();
+        }
+        return;
+      }
+
+      if (puzzleSelected.r === r && puzzleSelected.c === c) {
+        puzzleSelected = null;
+        renderPuzzleBoard();
+        return;
+      }
+
+      const sol = PUZZLES[currentPuzzleIndex].solution;
+      const fb = document.getElementById('puzzleFeedbackBox');
+
+      if (puzzleSelected.r === sol.fromR && puzzleSelected.c === sol.fromC && r === sol.toR && c === sol.toC) {
+        puzzleBoardState[r][c] = puzzleBoardState[puzzleSelected.r][puzzleSelected.c];
+        puzzleBoardState[puzzleSelected.r][puzzleSelected.c] = null;
+        puzzleSelected = null;
+        puzzleSolved = true;
+        renderPuzzleBoard();
+        chessAudio.play('end');
+
+        fb.className = 'rounded-2xl p-4 border border-emerald-500/50 bg-emerald-950/50 text-emerald-300 text-sm font-semibold';
+        fb.textContent = '🎉 Блестяще! Задача решена верно. +15 к тактическому рейтингу ELO!';
+        fb.classList.remove('hidden');
+
+        const tacticsEl = document.getElementById('heroTacticsElo');
+        tacticsEl.textContent = parseInt(tacticsEl.textContent, 10) + 15;
+        showToast('Тактическая задача решена! +15 ELO', 'emerald');
+      } else {
+        puzzleSelected = null;
+        renderPuzzleBoard();
+        chessAudio.play('capture');
+        fb.className = 'rounded-2xl p-4 border border-rose-500/50 bg-rose-950/50 text-rose-300 text-sm font-medium';
+        fb.textContent = '❌ Неточный ход! Попробуйте найти более сильное продолжение или воспользуйтесь подсказкой.';
+        fb.classList.remove('hidden');
+      }
+    }
+
+    function showPuzzleHint() {
+      const fb = document.getElementById('puzzleFeedbackBox');
+      fb.className = 'rounded-2xl p-4 border border-gold-500/50 bg-amber-950/40 text-gold-300 text-sm font-medium';
+      fb.textContent = '💡 Подсказка: ' + PUZZLES[currentPuzzleIndex].hint;
+      fb.classList.remove('hidden');
+    }
+
+    // ---------- РЕЙТИНГ ГРОССМЕЙСТЕРОВ И ТУРНИРЫ ----------
+    const GRANDMASTERS = [
+      { rank: 1, name: 'Магнус_Север', country: '🇳🇴', title: 'GM', streak: '11 побед', elo: 2882 },
+      { rank: 2, name: 'Хикару_Блиц', country: '🇺🇸', title: 'GM', streak: '8 побед', elo: 2845 },
+      { rank: 3, name: 'Ян_Непобедимый', country: '🇷🇺', title: 'GM', streak: '6 побед', elo: 2819 },
+      { rank: 4, name: 'Алиреза_Атака', country: '🇫🇷', title: 'GM', streak: '5 побед', elo: 2794 },
+      { rank: 5, name: 'Нодирбек_Тактик', country: '🇺🇿', title: 'GM', streak: '4 победы', elo: 2776 }
+    ];
+
+    const ARENA_TOURNAMENTS = [
+      {
+        id: 'arena_blitz',
+        title: 'TITLED BLITZ ARENA 3+2',
+        time: 'Сегодня, 20:00 МСК',
+        format: 'Швейцарская система • 11 туров',
+        prize: '100 000 ₽ + Золотой кубок',
+        players: '348 участников'
+      },
+      {
+        id: 'weekend_rapid',
+        title: 'WEEKEND RAPID CUP 10+0',
+        time: 'Суббота, 17:00 МСК',
+        format: 'Арена • 90 минут нон-стоп',
+        prize: '250 000 ₽',
+        players: '612 участников'
+      },
+      {
+        id: 'bullet_brawl',
+        title: 'MIDNIGHT BULLET BRAWL 1+0',
+        time: 'Воскресенье, 22:00 МСК',
+        format: 'Нокаут-плей-офф',
+        prize: '75 000 ₽',
+        players: '194 участника'
+      }
+    ];
+
+    let joinedTournaments = JSON.parse(localStorage.getItem('chesszone_tournaments') || '[]');
+
+    function renderEsportsSection() {
+      const tbody = document.getElementById('chessLeaderboardBody');
+      tbody.innerHTML = GRANDMASTERS.map(gm => `
+        <tr class="hover:bg-obsidian-900/70 transition">
+          <td class="py-3.5 px-4 font-mono font-bold ${gm.rank <= 3 ? 'text-gold-400' : 'text-slate-400'}">
+            ${gm.rank === 1 ? '🥇' : gm.rank === 2 ? '🥈' : gm.rank === 3 ? '🥉' : '#' + gm.rank}
+          </td>
+          <td class="py-3.5 px-4 font-semibold text-white flex items-center gap-2.5">
+            <span class="text-lg">${gm.country}</span>
+            <span>${gm.name}</span>
+          </td>
+          <td class="py-3.5 px-4">
+            <span class="px-2 py-0.5 rounded bg-gold-500/20 border border-gold-500/40 text-gold-400 font-mono text-xs font-bold">${gm.title}</span>
+          </td>
+          <td class="py-3.5 px-4 text-emerald-400 font-medium">${gm.streak}</td>
+          <td class="py-3.5 px-4 text-right font-mono font-bold text-white">${gm.elo}</td>
+        </tr>
+      `).join('');
+
+      const tGrid = document.getElementById('tournamentsGridWrapper');
+      tGrid.innerHTML = ARENA_TOURNAMENTS.map(t => {
+        const isJoined = joinedTournaments.includes(t.id);
+        return `
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between text-xs text-gold-400 font-semibold mb-2">
+                <span>${t.time}</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${t.prize}</span>
+              </div>
+              <h3 class="font-display text-lg font-bold text-white mb-1">${t.title}</h3>
+              <p class="text-xs text-slate-400 mb-4">${t.format}</p>
+            </div>
+            <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+              <span class="text-xs text-slate-400">${t.players}</span>
+              <button 
+                onclick="toggleTournamentJoin('${t.id}', '${t.title}')"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition ${isJoined ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'btn-gold'}"
+              >
+                ${isJoined ? 'Вы участвуете ✓' : 'Участвовать'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleTournamentJoin(id, title) {
+      const idx = joinedTournaments.indexOf(id);
+      if (idx === -1) {
+        joinedTournaments.push(id);
+        showToast(`Вы зарегистрированы в турнире «${title}»!`, 'emerald');
+      } else {
+        joinedTournaments.splice(idx, 1);
+        showToast(`Регистрация в турнире «${title}» отменена`, 'gold');
+      }
+      localStorage.setItem('chesszone_tournaments', JSON.stringify(joinedTournaments));
+      renderEsportsSection();
+    }
+
+    function switchEsportsTab(tab) {
+      const lBtn = document.getElementById('esportsLeadersBtn');
+      const tBtn = document.getElementById('esportsTournamentsBtn');
+      const lWrap = document.getElementById('leadersTableWrapper');
+      const tWrap = document.getElementById('tournamentsGridWrapper');
+
+      if (tab === 'leaders') {
+        lBtn.className = 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gold-500 text-obsidian-950 transition';
+        tBtn.className = 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition';
+        lWrap.classList.remove('hidden');
+        tWrap.classList.add('hidden');
+      } else {
+        tBtn.className = 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-obsidian-950 transition';
+        lBtn.className = 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white transition';
+        tWrap.classList.remove('hidden');
+        lWrap.classList.add('hidden');
+      }
+    }
+
+    // ---------- ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ ----------
+    window.onload = function () {
+      configureClocks('rapid');
+      renderChessBoard();
+      loadPuzzle(0);
+      renderEsportsSection();
+
+      // Переключение настроек доски
+      document.getElementById('timeControlSelect').addEventListener('change', (e) => {
+        configureClocks(e.target.value);
+        resetChessGame();
+      });
+      document.getElementById('opponentModeSelect').addEventListener('change', () => resetChessGame());
+      document.getElementById('aiLevelSelect').addEventListener('change', () => updateSidePanelUI());
+
+      // Звук ходов
+      document.getElementById('chessSoundBtn').addEventListener('click', (e) => {
+        chessAudio.enabled = !chessAudio.enabled;
+        e.currentTarget.textContent = chessAudio.enabled ? '🔊' : '🔇';
+        showToast(chessAudio.enabled ? 'Звуки шахматной доски включены' : 'Звук отключён', 'gold');
+      });
+
+      // Мобильное меню
+      document.getElementById('mobileMenuToggle').addEventListener('click', () => {
+        document.getElementById('mobileMenuDrawer').classList.toggle('hidden');
+      });
+
+      // Профиль пользователя
+      const savedName = localStorage.getItem('chesszone_nickname') || 'Гость_Гроссмейстер';
+      document.getElementById('heroPlayerName').textContent = savedName;
+      document.getElementById('profileNicknameInput').value = savedName;
+      if (localStorage.getItem('chesszone_nickname')) {
+        document.getElementById('headerProfileLabel').textContent = savedName;
+      }
+
+      document.getElementById('profileModalBtn').addEventListener('click', () => {
+        document.getElementById('userProfileModal').classList.remove('hidden');
+      });
+      document.getElementById('closeUserProfileModal').addEventListener('click', () => {
+        document.getElementById('userProfileModal').classList.add('hidden');
+      });
+      document.getElementById('profileSaveForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nick = document.getElementById('profileNicknameInput').value.trim();
+        if (nick) {
+          localStorage.setItem('chesszone_nickname', nick);
+          document.getElementById('heroPlayerName').textContent = nick;
+          document.getElementById('headerProfileLabel').textContent = nick;
+          document.getElementById('userProfileModal').classList.add('hidden');
+          showToast(`Профиль обновлён: ${nick}`, 'emerald');
+        }
+      });
+
+      // Подписка на клубную рассылку
+      document.getElementById('clubNewsletterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('clubEmailInput').value;
+        showToast(`Добро пожаловать в клуб CHESS ZONE (${email})!`, 'emerald');
+        document.getElementById('clubEmailInput').value = '';
+      });
+
+      // Живое обновление счётчика онлайна
+      setInterval(() => {
+        const el = document.getElementById('onlinePlayersCount');
+        const val = parseInt(el.textContent.replace(/,/g, ''), 10);
+        const next = val + Math.floor(Math.random() * 15) - 6;
+        el.textContent = next.toLocaleString('en-US');
+      }, 3500);
+    };
+  </script>
+</body>
+</html>
